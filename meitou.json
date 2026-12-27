@@ -1,0 +1,9 @@
+{
+  "id": "brutality_limb_compat",
+  "version": "0.1.0",
+  "apiVersion": 9,
+  "gameVersion": "=0.53.0",
+  "assemblies": ["BrutalityLimbCompat.dll"],
+  "entry": "BrutalityLimbCompat.LimbCompatMod",
+  "dependencies": [{ "id": "dxseba.brutality.stock", "version": "=24.1.3" }]
+}
