@@ -11,7 +11,7 @@ Both pairs show the same Dust Bandit with Brutality enabled and the compatibilit
 | ![Dust Bandit with both arms missing and stretched torso and armor](screenshots/two-arms-without.png) | ![Same Dust Bandit with the add-on enabled and the torso and armor mostly intact](screenshots/two-arms-with.png) |
 | ![Second Dust Bandit with a severe left-arm injury, add-on disabled](screenshots/one-arm-without.png) | ![Same bandit with the add-on enabled, with a visibly rendered arm](screenshots/one-arm-with.png) |
 
-The second pair shows a limitation of the workaround. The injured arm is visible with the add-on enabled even though the displayed injury remains the same. Native rendering can therefore show a limb that Brutality’s custom mesh would hide. The underlying cause of the stretched triangles remains unconfirmed.
+The second pair shows a severely injured left arm at −351 HP. It was still attached. The combat log recorded zero missing limbs on that bandit around the capture and recorded the first limb loss on a later hit. An attached arm should remain visible at that health. Its absence from view in the unpatched screenshot could be occlusion or a rendering issue. This pair alone cannot distinguish between them. The underlying cause of the stretched triangles remains unconfirmed.
 
 ## Build and verify
 
