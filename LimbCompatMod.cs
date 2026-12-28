@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Security.Cryptography;
 using HarmonyLib;
 using Meitou.Modding;
 
@@ -9,17 +8,22 @@ namespace BrutalityLimbCompat;
 public sealed class LimbCompatMod : IMod
 {
     internal const string BrutalityId = "dxseba.brutality.stock";
-    internal const string BrutalityHash = "EBE4636479AA8456EDBAA9DC13294784272EADB18BFD90C62978C7C9B4B54AAD";
-    internal const string ClientHash = "C86AA63D7366606CD55073ACA0134F456F498C2FB40CDF7C9D4A0542941F718F";
 
     public void Initialize(ModContext context)
     {
         try
         {
             var brutality = context.Dependency<IMod>(BrutalityId)?.GetType().Assembly;
-            if (brutality is null || !Matches(brutality, BrutalityHash) || !Matches(typeof(ModContext).Assembly, ClientHash))
+            if (brutality is null)
             {
-                context.Log("Brutality limb compatibility add-on inactive. Requires the tested Brutality 24.1.3 and Meitou 0.53.0 builds.");
+                context.Log("Brutality limb compatibility add-on inactive. Brutality dependency is unavailable.");
+                return;
+            }
+
+            var fragments = brutality.GetType("Meitou.Brutality.StockLimbFragments", throwOnError: true)!;
+            if (AccessTools.DeclaredField(fragments, "installed")?.GetValue(null) is null)
+            {
+                context.Log("Brutality limb compatibility add-on inactive. Brutality did not initialize its stock limb rendering hooks.");
                 return;
             }
 
@@ -30,12 +34,6 @@ public sealed class LimbCompatMod : IMod
         {
             context.Log($"Brutality limb compatibility add-on inactive. {error.GetBaseException().Message}");
         }
-    }
-
-    internal static bool Matches(Assembly assembly, string expected)
-    {
-        using var stream = File.OpenRead(assembly.Location);
-        return Convert.ToHexString(SHA256.HashData(stream)) == expected;
     }
 
     internal static void Install(Harmony harmony, Assembly brutality)
@@ -78,8 +76,24 @@ public sealed class LimbCompatMod : IMod
 
         var store = stores[0];
         var setterMethod = (MethodInfo)store.operand;
+        var instanceType = setterMethod.DeclaringType!.GenericTypeArguments[0];
+        int storeIndex = body.IndexOf(store);
+
+        // The write must store the same local CharacterInstance whose Appearance was just set.
+        int receiverIndex = storeIndex < 4 ? -1 : body.FindLastIndex(storeIndex - 3,
+            Math.Min(4, storeIndex - 2), i => i.opcode == OpCodes.Ldloca_S);
+        if (storeIndex < 4 ||
+            body[storeIndex - 2].opcode != OpCodes.Call ||
+            body[storeIndex - 2].operand is not MethodInfo appearanceSetter ||
+            appearanceSetter.Name != "set_Appearance" || appearanceSetter.DeclaringType != instanceType ||
+            receiverIndex < 0 ||
+            body[storeIndex - 1].opcode != OpCodes.Ldloc_S ||
+            body[receiverIndex].operand is not LocalVariableInfo receiver ||
+            body[storeIndex - 1].operand is not LocalVariableInfo stored || receiver.LocalIndex != stored.LocalIndex)
+            throw new InvalidOperationException($"Could not verify the character appearance write in {original.Name}.");
+
         var ignoreStore = AccessTools.DeclaredMethod(typeof(LimbCompatMod), nameof(KeepOriginal))
-            .MakeGenericMethod(setterMethod.DeclaringType!.GenericTypeArguments[0]);
+            .MakeGenericMethod(instanceType);
         store.opcode = OpCodes.Call;
         store.operand = ignoreStore;
         return body;

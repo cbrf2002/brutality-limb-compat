@@ -2,7 +2,6 @@ using System.Reflection;
 using System.Runtime.Loader;
 using BrutalityLimbCompat;
 using HarmonyLib;
-using Meitou.Modding;
 
 AssemblyLoadContext.Default.Resolving += (_, name) =>
 {
@@ -19,8 +18,6 @@ Verify(args[1]);
 static void Verify(string brutalityDirectory)
 {
     var original = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(brutalityDirectory, "Brutality.dll"));
-    Check(LimbCompatMod.Matches(original, LimbCompatMod.BrutalityHash), "Wrong Brutality assembly.");
-    Check(LimbCompatMod.Matches(typeof(ModContext).Assembly, LimbCompatMod.ClientHash), "Wrong MeitouClient assembly.");
     var harmony = new Harmony("brutality_limb_compat.verify");
     LimbCompatMod.Install(harmony, original);
     var fragments = original.GetType("Meitou.Brutality.StockLimbFragments", throwOnError: true)!;
@@ -38,6 +35,14 @@ static void Verify(string brutalityDirectory)
         Check(changes.Length == 1 && changes[0].First.operand is MethodInfo { Name: "set_Item" }
             && changes[0].Second.operand is MethodInfo { Name: "KeepOriginal" }, $"Unexpected rewrite in {name}.");
 
+        int storeIndex = before.IndexOf(changes[0].First);
+        var missingStore = PatchProcessor.GetOriginalInstructions(method);
+        missingStore.RemoveAt(storeIndex);
+        CheckUnexpectedBody(method, missingStore, "found 0");
+        var changedAppearance = PatchProcessor.GetOriginalInstructions(method);
+        changedAppearance[storeIndex - 2].operand = null;
+        CheckUnexpectedBody(method, changedAppearance, "Could not verify the character appearance write");
+
         var replacement = ((MethodInfo)changes[0].Second.operand).GetGenericMethodDefinition().MakeGenericMethod(typeof(string));
         var list = new List<string> { "native stump" };
         replacement.Invoke(null, [list, 0, "generated stump"]);
@@ -46,6 +51,13 @@ static void Verify(string brutalityDirectory)
         Check(Harmony.GetPatchInfo(method)?.Owners.Contains(harmony.Id) != true, $"Unpatch failed for {name}.");
         Console.WriteLine($"{name}: replaced exactly one indexed character write on the installed Brutality assembly.");
     }
+}
+
+static void CheckUnexpectedBody(MethodInfo method, List<CodeInstruction> instructions, string expectedError)
+{
+    try { _ = LimbCompatMod.KeepNativeBody(instructions, method); }
+    catch (InvalidOperationException error) when (error.Message.Contains(expectedError, StringComparison.Ordinal)) { return; }
+    throw new InvalidOperationException($"Expected the modified {method.Name} instructions to be rejected.");
 }
 
 static void Check(bool condition, string message)

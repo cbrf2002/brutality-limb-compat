@@ -1,10 +1,12 @@
 # Brutality Limb Mesh Compatibility
 
-A standalone Windows add-on for [Brutality 24.1.3](https://steamcommunity.com/sharedfiles/filedetails/?id=3838915159) on [Meitou 0.53.0](https://github.com/VlcekM/MeitouClient/releases/tag/v0.53.0). It works around stretched body and armor triangles by keeping the native Meitou character appearance when Brutality applies a custom limb cut. Brutality’s injury logic and detached-limb rendering still run.
+A standalone Windows add-on for [Brutality 24.1.3](https://steamcommunity.com/sharedfiles/filedetails/?id=3838915159) or later on [Meitou 0.55.0](https://github.com/VlcekM/MeitouClient/releases/tag/v0.55.0) or later. It works around stretched body and armor triangles by keeping the native Meitou character appearance when Brutality applies a custom limb cut. Brutality’s injury logic and detached-limb rendering still run.
+
+Version 0.1.1 was tested on Meitou 0.55.0 with Brutality 24.1.3. Later versions are eligible to load. The add-on activates only after Brutality initializes its limb renderer and both draw-list hooks pass validation.
 
 ## In-game comparison
 
-Both pairs show the same Dust Bandit with Brutality enabled and the compatibility add-on toggled. The first pair shows the clearest improvement. The most severe torso and armor distortion disappears in the patched capture, though a thin streak remains visible below the body.
+These screenshots were captured on Meitou 0.53.0. Each pair shows one Dust Bandit with Brutality enabled and the compatibility add-on toggled. The first pair shows the clearest improvement. The most severe torso and armor distortion disappears in the patched capture, though a thin streak remains visible below the body.
 
 | Without the add-on | With the add-on |
 | --- | --- |
@@ -21,7 +23,7 @@ Run the build in PowerShell 7 with .NET SDK 11.0.101.
 ./Build.ps1
 ```
 
-Pass `-MeitouBin` and `-BrutalityBin` for nonstandard install paths. The script validates the local Windows dependency builds and uses the installed Harmony library to apply and remove both hooks in a standalone test. It writes the installable ZIP to the project’s `stage` folder.
+Pass `-MeitouBin` and `-BrutalityBin` for nonstandard install paths. The script checks the minimum Meitou and Brutality versions. It uses the supplied Meitou assemblies and Harmony library to apply and remove both hooks in a standalone test. It writes the installable ZIP to the project’s `stage` folder.
 
 ## Install
 
